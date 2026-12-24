@@ -1,0 +1,20 @@
+# Raw dataset
+zippto raw data/
+
+# Python temporary files
+__pycache__/
+*.pyc
+
+# Virtual environments
+.venv/
+venv/
+
+# Database files
+*.duckdb
+*.duckdb.wal
+
+# Sensitive information
+.env
+
+# VS Code settings
+.vscode/
