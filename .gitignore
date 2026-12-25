@@ -18,3 +18,5 @@ venv/
 
 # VS Code settings
 .vscode/
+
+cleaned_data/
