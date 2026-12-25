@@ -1,0 +1,5 @@
+city,night_orders,store_cost,total_contribution_margin,contribution_margin_per_night_order
+Hyderabad,5061,515200.0,-263896.17,-52.14
+Gurugram,5239,515200.0,-265379.95,-50.65
+Mumbai,8973,515200.0,-84421.58,-9.41
+Bengaluru,10070,515200.0,-17815.72,-1.77

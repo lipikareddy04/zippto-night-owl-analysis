@@ -1,0 +1,391 @@
+Q1
+
+SQL QUERY:
+SELECT
+    COUNT(*) AS cleaned_delivered_orders
+FROM orders
+
+RESULT:
+ cleaned_delivered_orders
+                   316981
+
+Q2
+
+SQL QUERY:
+SELECT
+    city,
+    ROUND(SUM(gmv), 2) AS gross_gmv,
+    ROUND(SUM(refund_amount), 2) AS refunds,
+    ROUND(SUM(net_gmv), 2) AS net_gmv,
+    RANK() OVER (
+        ORDER BY SUM(net_gmv) DESC
+    ) AS city_rank
+FROM launch_orders
+GROUP BY city
+ORDER BY city_rank
+
+RESULT:
+     city   gross_gmv   refunds     net_gmv  city_rank
+Bengaluru 32768928.70 645156.96 32123771.74          1
+   Mumbai 29750190.00 586162.51 29164027.49          2
+ Gurugram 17351666.92 334294.26 17017372.66          3
+Hyderabad 17133019.82 317167.30 16815852.52          4
+
+Q3
+
+SQL QUERY:
+SELECT
+    COUNT(*) AS total_orders,
+    COUNT(*) FILTER (
+        WHERE period = 'night'
+    ) AS night_orders,
+    ROUND(
+        100.0 * COUNT(*) FILTER (
+            WHERE period = 'night'
+        ) / COUNT(*), 2
+    ) AS night_order_share_pct
+FROM launch_orders
+
+RESULT:
+ total_orders  night_orders  night_order_share_pct
+       173726         29343                  16.89
+
+Q4
+
+SQL QUERY:
+SELECT
+    period,
+    COUNT(*) AS total_orders,
+    ROUND(AVG(gmv), 2) AS average_order_value
+FROM launch_orders
+GROUP BY period
+ORDER BY period
+
+RESULT:
+period  total_orders  average_order_value
+   day        144383               575.30
+ night         29343               475.08
+
+Q5
+
+SQL QUERY:
+SELECT
+    period,
+    COUNT(*) AS total_orders,
+    COUNT(*) FILTER (
+        WHERE on_time = TRUE
+    ) AS on_time_orders,
+    ROUND(
+        100.0 * COUNT(*) FILTER (
+            WHERE on_time = TRUE
+        ) / COUNT(*), 2
+    ) AS on_time_pct
+FROM launch_orders
+GROUP BY period
+ORDER BY period
+
+RESULT:
+period  total_orders  on_time_orders  on_time_pct
+   day        144383           96136        66.58
+ night         29343           23566        80.31
+
+Q6
+
+SQL QUERY:
+WITH period_totals AS (
+    SELECT
+        period,
+        COUNT(*) AS total_orders,
+        SUM(net_revenue) AS total_net_revenue,
+        SUM(rider_cost) AS total_rider_cost,
+        SUM(packaging_cost) AS total_packaging_cost,
+        SUM(
+            contribution_before_store_cost
+        ) AS contribution_before_fixed_cost
+    FROM order_financials
+    GROUP BY period
+),
+costs AS (
+    SELECT
+        *,
+        CASE
+            WHEN period = 'night'
+            THEN (
+                SELECT SUM(fixed_store_cost)
+                FROM store_nights
+            )
+            ELSE 0
+        END AS total_store_cost
+    FROM period_totals
+)
+SELECT
+    period,
+    total_orders,
+    ROUND(total_net_revenue, 2) AS net_revenue,
+    ROUND(total_rider_cost, 2) AS rider_cost,
+    ROUND(total_packaging_cost, 2) AS packaging_cost,
+    ROUND(total_store_cost, 2) AS store_cost,
+    ROUND(
+        contribution_before_fixed_cost
+        - total_store_cost, 2
+    ) AS total_contribution_margin,
+    ROUND(
+        (
+            contribution_before_fixed_cost
+            - total_store_cost
+        ) / total_orders, 2
+    ) AS contribution_margin_per_order
+FROM costs
+ORDER BY period
+
+RESULT:
+period  total_orders  net_revenue  rider_cost  packaging_cost  store_cost  total_contribution_margin  contribution_margin_per_order
+   day        144383  20067264.76   5026270.0       1010681.0         0.0                14030313.76                          97.17
+ night         29343   3336581.57   1701894.0        205401.0   2060800.0                 -631513.43                         -21.52
+
+Q7
+
+SQL QUERY:
+WITH city_orders AS (
+    SELECT
+        city,
+        COUNT(*) AS night_orders,
+        SUM(
+            contribution_before_store_cost
+        ) AS contribution_before_fixed_cost
+    FROM order_financials
+    WHERE period = 'night'
+    GROUP BY city
+),
+city_costs AS (
+    SELECT
+        city,
+        SUM(fixed_store_cost) AS total_store_cost
+    FROM store_nights
+    GROUP BY city
+)
+SELECT
+    o.city,
+    o.night_orders,
+    ROUND(c.total_store_cost, 2) AS store_cost,
+    ROUND(
+        o.contribution_before_fixed_cost
+        - c.total_store_cost, 2
+    ) AS total_contribution_margin,
+    ROUND(
+        (
+            o.contribution_before_fixed_cost
+            - c.total_store_cost
+        ) / o.night_orders, 2
+    ) AS contribution_margin_per_night_order
+FROM city_orders o
+JOIN city_costs c
+    ON o.city = c.city
+ORDER BY contribution_margin_per_night_order
+
+RESULT:
+     city  night_orders  store_cost  total_contribution_margin  contribution_margin_per_night_order
+Hyderabad          5061    515200.0                 -263896.17                               -52.14
+ Gurugram          5239    515200.0                 -265379.95                               -50.65
+   Mumbai          8973    515200.0                  -84421.58                                -9.41
+Bengaluru         10070    515200.0                  -17815.72                                -1.77
+
+Q8
+
+SQL QUERY:
+WITH customer_orders AS (
+    SELECT
+        customer_id,
+        COUNT(*) AS night_orders
+    FROM launch_orders
+    WHERE period = 'night'
+    GROUP BY customer_id
+)
+SELECT
+    COUNT(*) AS night_customers,
+    COUNT(*) FILTER (
+        WHERE night_orders >= 2
+    ) AS repeat_customers,
+    ROUND(
+        100.0 * COUNT(*) FILTER (
+            WHERE night_orders >= 2
+        ) / COUNT(*), 2
+    ) AS night_repeat_rate_pct
+FROM customer_orders
+
+RESULT:
+ night_customers  repeat_customers  night_repeat_rate_pct
+            8968              7687                  85.72
+
+Q9
+
+SQL QUERY:
+SELECT
+    period,
+    ROUND(SUM(gmv), 2) AS gross_gmv,
+    ROUND(SUM(refund_amount), 2) AS refunded_gmv,
+    ROUND(
+        100.0 * SUM(refund_amount)
+        / SUM(gmv), 2
+    ) AS refund_rate_pct
+FROM launch_orders
+GROUP BY period
+ORDER BY period
+
+RESULT:
+period   gross_gmv  refunded_gmv  refund_rate_pct
+   day 83063651.18    1503782.75             1.81
+ night 13940154.26     378998.28             2.72
+
+Q10
+
+SQL QUERY:
+WITH exact_cleaned AS (
+    SELECT DISTINCT *
+    FROM raw_orders
+),
+non_test AS (
+    SELECT *
+    FROM exact_cleaned
+    WHERE is_test = FALSE
+),
+standardized AS (
+    SELECT
+        order_id,
+        customer_id,
+        store_id,
+        rider_id,
+        CASE
+            WHEN LOWER(TRIM(city)) IN (
+                'bangalore', 'bengaluru', 'blr'
+            ) THEN 'Bengaluru'
+            WHEN LOWER(TRIM(city)) IN (
+                'bombay', 'mumbai'
+            ) THEN 'Mumbai'
+            WHEN LOWER(TRIM(city)) IN (
+                'gurgaon', 'gurugram'
+            ) THEN 'Gurugram'
+            WHEN LOWER(TRIM(city)) IN (
+                'hyd', 'hyderabad'
+            ) THEN 'Hyderabad'
+        END AS city,
+        CASE
+            WHEN source_system = 'legacy_pos'
+            THEN CAST(
+                REPLACE(
+                    REPLACE(
+                        CAST(created_at AS VARCHAR),
+                        'T', ' '
+                    ),
+                    'Z', ''
+                ) AS TIMESTAMP
+            ) + INTERVAL '330 minutes'
+            ELSE CAST(created_at AS TIMESTAMP)
+        END AS created_at_ist,
+        status,
+        gmv,
+        discount,
+        delivery_fee,
+        COALESCE(promo_code, 'NO_PROMO') AS promo_code,
+        promised_minutes,
+        delivered_minutes,
+        is_test
+    FROM non_test
+),
+final_cleaned AS (
+    SELECT DISTINCT *
+    FROM standardized
+)
+SELECT
+    (SELECT COUNT(*) FROM raw_orders)
+        - (SELECT COUNT(*) FROM exact_cleaned)
+        AS exact_duplicates,
+    (SELECT COUNT(*) FROM non_test)
+        - (SELECT COUNT(*) FROM final_cleaned)
+        AS additional_duplicates,
+    (
+        (SELECT COUNT(*) FROM raw_orders)
+        - (SELECT COUNT(*) FROM exact_cleaned)
+    ) + (
+        (SELECT COUNT(*) FROM non_test)
+        - (SELECT COUNT(*) FROM final_cleaned)
+    ) AS total_duplicates_removed
+
+RESULT:
+ exact_duplicates  additional_duplicates  total_duplicates_removed
+             1133                   2558                      3691
+
+Q11
+
+SQL QUERY:
+SELECT
+    COUNT(*) AS raw_utc_rows
+FROM raw_orders
+WHERE ENDS_WITH(
+    CAST(created_at AS VARCHAR), 'Z'
+)
+
+RESULT:
+ raw_utc_rows
+       102224
+
+Q12
+
+SQL QUERY:
+WITH group_results AS (
+    SELECT
+        e.experiment_group,
+        COUNT(DISTINCT e.customer_id)
+            AS assigned_users,
+        COUNT(o.order_id) AS night_orders,
+        1.0 * COUNT(o.order_id)
+            / COUNT(DISTINCT e.customer_id)
+            AS orders_per_assigned_user
+    FROM experiment e
+    LEFT JOIN launch_orders o
+        ON e.customer_id = o.customer_id
+        AND o.period = 'night'
+        AND CAST(o.order_date AS DATE)
+            >= CAST(e.assigned_at AS DATE)
+    GROUP BY e.experiment_group
+),
+lift AS (
+    SELECT
+        100.0 * (
+            MAX(
+                CASE
+                    WHEN experiment_group = 'free_delivery'
+                    THEN orders_per_assigned_user
+                END
+            ) / NULLIF(
+                MAX(
+                    CASE
+                        WHEN experiment_group = 'control'
+                        THEN orders_per_assigned_user
+                    END
+                ), 0
+            ) - 1
+        ) AS lift_pct
+    FROM group_results
+)
+SELECT
+    experiment_group,
+    assigned_users,
+    night_orders,
+    ROUND(
+        orders_per_assigned_user, 4
+    ) AS night_orders_per_assigned_user,
+    CASE
+        WHEN experiment_group = 'free_delivery'
+        THEN ROUND(
+            (SELECT lift_pct FROM lift), 2
+        )
+        ELSE NULL
+    END AS lift_vs_control_pct
+FROM group_results
+ORDER BY experiment_group
+
+RESULT:
+experiment_group  assigned_users  night_orders  night_orders_per_assigned_user  lift_vs_control_pct
+         control           20902         13589                          0.6501                  NaN
+   free_delivery           21098         15754                          0.7467                14.85
