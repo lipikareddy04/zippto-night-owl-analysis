@@ -2,7 +2,7 @@
 
 AccioJob India AI Open, Round 2 — Data Analyst (Gen AI), Build level.
 Repository: https://github.com/lipikareddy04/zippto-night-owl-analysis
-Live dashboard: [paste Streamlit URL after deployment]
+Live dashboard: https://zippto-night-owl-lipika.streamlit.app/
 
 ## Executive summary
 Night delivery (00:00–04:00 IST) attracts loyal demand but loses money at
@@ -158,7 +158,7 @@ reported.
 See the separate one-page `cfo-memo.md`.
 
 ## Dashboard
-Live dashboard: [paste Streamlit URL after deployment]. It filters by city,
+Live dashboard: https://zippto-night-owl-lipika.streamlit.app/. It filters by city,
 hour band and week, separates night versus day, and only subtracts fixed
 store cost for complete night periods using actual scheduled store-nights,
 so partial-hour views are labelled contribution before store cost.
