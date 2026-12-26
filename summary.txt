@@ -1,0 +1,3 @@
+Analysed 316,981 delivered Zippto orders with Python (Pandas) and DuckDB SQL to test whether midnight-4am delivery makes money.
+Night orders lose Rs 21.52 per order after fixed store costs (day: +Rs 97.17), worst in Hyderabad; free delivery lifted night orders 14.85% per assigned user.
+Built a public Streamlit dashboard and CFO report recommending city-level night-store consolidation and pricing tests before any expansion.
