@@ -4,7 +4,7 @@ AccioJob India AI Open Round 2 — Data Analyst (Gen AI), Build level.
 **Question:** are midnight–4am grocery orders making or losing money?
 
 Repository: https://github.com/lipikareddy04/zippto-night-owl-analysis
-Live dashboard: [paste Streamlit URL after deployment]
+Live dashboard: https://zippto-night-owl-lipika.streamlit.app/
 
 ## Headline findings
 - Night contribution: **−₹21.52/order** after fixed store costs;
